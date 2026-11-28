@@ -7,7 +7,7 @@ from config import VOUCH_CHANNEL
 import datetime
 # from cogs.groups import admin_group
 
-class deleteVouch(commands.Cog):
+class bulkDeleteVouches(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
@@ -89,5 +89,5 @@ class deleteVouch(commands.Cog):
         
 
 async def setup(bot):
-    await bot.add_cog(deleteVouch(bot))
+    await bot.add_cog(bulkDeleteVouches(bot))
     
