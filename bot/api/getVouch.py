@@ -18,7 +18,7 @@ def getVouchLeaderboard(supabase):
     try:
         response = (
             supabase.schema("mccapes")
-            .rpc("get_vouch_leaderboard")
+            .rpc("get_vouch_leaderboard", {})
             .execute()
         )
 
