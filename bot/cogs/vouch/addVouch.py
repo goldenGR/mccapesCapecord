@@ -29,7 +29,7 @@ class addVouch(commands.Cog):
 
             result = submitVouch(voucher, vouchee, message, client.supabase, is_unvouch, verified)
 
-            if result[1].data == []:
+            if result[1] == []:
                 await interaction.followup.send(f"Couldn't add vouch for {vouchee.display_name}", ephemeral=True)
                 return
             
@@ -42,7 +42,7 @@ class addVouch(commands.Cog):
             embed.set_footer(text='\u200b',icon_url=interaction.user.display_avatar.url)
             await interaction.followup.send(embed=embed)
 
-            vouchEmbed = createVouchEmbed(result[1].data[0], client)
+            vouchEmbed = createVouchEmbed(result[1][0], client)
             await interaction.followup.send(embed=vouchEmbed)
 
         except Exception as e:

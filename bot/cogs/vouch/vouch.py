@@ -119,7 +119,7 @@ class Vouch(commands.Cog):
         
         await ctx.add_reaction("✅")
         target_user = await client.fetch_user(mentionId)
-        created_at = datetime.datetime.fromisoformat(submitedVouch[1].data[0]['created_at'])
+        created_at = datetime.datetime.fromisoformat(submitedVouch[1][0]['created_at'])
 
         embed = discord.Embed(
             title=f"{vouchType} Submitted Successfully",
@@ -127,7 +127,7 @@ class Vouch(commands.Cog):
             color=0x2ECC71,
             timestamp=created_at
         )
-        embed.set_footer(text=f'{vouchType} ID: {submitedVouch[1].data[0]['id']}',icon_url=target_user.display_avatar.url)
+        embed.set_footer(text=f'{vouchType} ID: {submitedVouch[1][0]['id']}',icon_url=target_user.display_avatar.url)
 
         await ctx.author.send(embed=embed)
 
@@ -137,7 +137,7 @@ class Vouch(commands.Cog):
             color=0x3498DB,
             timestamp=created_at
         )
-        target_embed.set_footer(text=f'{vouchType} ID: {submitedVouch[1].data[0]['id']}',icon_url=ctx.author.display_avatar.url)
+        target_embed.set_footer(text=f'{vouchType} ID: {submitedVouch[1][0]['id']}',icon_url=ctx.author.display_avatar.url)
 
         if target_user:
             target_embed.set_author(
@@ -157,9 +157,9 @@ class Vouch(commands.Cog):
             value=f"**Vouched User:** <@{mentionId}> (`{mentionId}`)\n**Vouched By:** <@{senderId}> (`{senderId}`)\n**Reason:** {msg}\n**Created At:** {created_at.strftime('%Y-%m-%d %H:%M:%S')}\n**Message ID:** ``{ctx.id}`` https://discord.com/channels/{ctx.guild.id}/{ctx.channel.id}/{ctx.id}",
             inline=False
         )
-        vouchChanellEmbed.set_footer(text=f'Vouch ID: {submitedVouch[1].data[0]['id']}',icon_url=ctx.author.display_avatar.url)
+        vouchChanellEmbed.set_footer(text=f'Vouch ID: {submitedVouch[1][0]['id']}',icon_url=ctx.author.display_avatar.url)
 
-        await client.get_channel(VOUCH_APPROVE_CHANNEL_ID).send(embed=vouchChanellEmbed, view=vouchStaffButtonsView(vouch_id=submitedVouch[1].data[0]['id'], supabase=client.supabase))
+        await client.get_channel(VOUCH_APPROVE_CHANNEL_ID).send(embed=vouchChanellEmbed, view=vouchStaffButtonsView(vouch_id=submitedVouch[1][0]['id'], supabase=client.supabase))
 
 async def setup(bot):
     await bot.add_cog(Vouch(bot))
