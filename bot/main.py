@@ -50,6 +50,7 @@ async def load_extensions():
     await client.load_extension("cogs.vouch.vouch")
     await client.load_extension("cogs.vouch.vouches")
     await client.load_extension("cogs.vouch.getVouch")
+    await client.load_extension("cogs.vouch.leaderboard")
         # ======= Admin ========
     await client.load_extension("cogs.vouch.aprooveVouch")
     await client.load_extension("cogs.vouch.deleteVouch")
