@@ -3,6 +3,7 @@ import discord
 from discord.ext import commands
 from discord import app_commands
 from api.deleteVouch import deleteVouchById
+from api.deleteVouchConfirmation import DeleteVouchConfirmation
 from api.mitelanius import dm_user
 from config import VOUCH_CHANNEL
 import datetime
@@ -20,9 +21,21 @@ class deleteVouch(commands.Cog):
 
     @app_commands.checks.has_permissions(ban_members=True)
     async def deleteVouch(self, interaction: discord.Interaction, id: int, reason: str = ""):
-        await interaction.response.defer()
-        try:
+        delete_reason = reason.strip() or "No delete reason specified"
+        embed = discord.Embed(
+            title="Confirm vouch deletion",
+            description=f"Delete vouch ID **{id}**?\nReason: {delete_reason}",
+            color=0xE74C3C,
+        )
+        view = DeleteVouchConfirmation(interaction.user.id)
+        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        view.message = await interaction.original_response()
+        await view.wait()
 
+        if not view.confirmed:
+            return
+
+        try:
             client = self.bot
             ok, response = await asyncio.to_thread(
                 deleteVouchById,
@@ -42,7 +55,7 @@ class deleteVouch(commands.Cog):
             message_id  = vouchData.get("messageID")
             voucheeID   = vouchData.get("vouchee")
             voucherID   = vouchData.get("voucher")
-            staff       = interaction.user
+            staff       = interaction.user.mention
 
             if message_id:
                 message_manager = self.bot.get_cog("ManageMessages")
@@ -56,30 +69,29 @@ class deleteVouch(commands.Cog):
                 if not deleted:
                     raise result
 
-            if reason == "": reason = "-# No delete reason specified"
-
             sent_vouchee, sent_voucher = await asyncio.gather(
                 dm_user(
                     interaction, voucheeID,
-                    f"A vouch you received from <@{voucherID}> has been deleted by {staff}. \n Reason: {reason}",
+                    f"A vouch you received from <@{voucherID}> has been deleted by {staff}. \n Reason: {delete_reason}",
                 ),
                 dm_user(
                     interaction, voucherID,
-                    f"Your vouch for <@{voucheeID}> has been deleted by {staff}. \n -# Reason: {reason}",
+                    f"Your vouch for <@{voucheeID}> has been deleted by {staff}. \n Reason: {delete_reason}",
                 ),
             )
 
+            msg = f"Vouch ID {id} was deleted. Reason: {delete_reason}"
             if not (sent_vouchee and sent_voucher):
                 msg += "\n(Couldn't DM one or both users.)"
-            
+
             embed = discord.Embed(
                 title=f"Vouch Deleted Succesfully",
-                description=f"Goodnight pookie admin <3 \n + {msg}",
+                description=f"Goodnight pookie admin <3 \n {msg}",
                 color=0x2ECC71,
                 timestamp=datetime.datetime.now()
             )
             embed.set_footer(text='\u200b',icon_url=interaction.user.display_avatar.url)
-            await interaction.followup.send(embed=embed)
+            await interaction.followup.send(embed=embed, ephemeral=True)
 
         except Exception as e:
             embed = discord.Embed(

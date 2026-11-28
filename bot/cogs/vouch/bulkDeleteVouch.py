@@ -3,6 +3,7 @@ import discord
 from discord.ext import commands
 from discord import app_commands
 from api.deleteVouch import deleteVouchesByIds
+from api.deleteVouchConfirmation import DeleteVouchConfirmation
 from api.mitelanius import dm_user
 from config import VOUCH_CHANNEL
 import datetime
@@ -20,9 +21,44 @@ class bulkDeleteVouches(commands.Cog):
 
     @app_commands.checks.has_permissions(ban_members=True)
     async def deleteVouch(self, interaction: discord.Interaction, ids: str):
-        await interaction.response.defer()
         try:
-            idsList = [int(x.strip()) for x in ids.split(",")]
+            parts = [part.strip() for part in ids.split(",")]
+            if not parts or any(not part for part in parts):
+                raise ValueError("Enter one or more comma-separated vouch IDs.")
+
+            idsList = list(dict.fromkeys(int(part) for part in parts))
+            if any(vouch_id <= 0 for vouch_id in idsList):
+                raise ValueError("Vouch IDs must be positive integers.")
+        except ValueError as e:
+            await interaction.response.send_message(
+                f"Invalid vouch IDs: {e}",
+                ephemeral=True,
+            )
+            return
+
+        ids_display = ", ".join(str(vouch_id) for vouch_id in idsList)
+        description = f"Delete vouches with these IDs?\n{ids_display}"
+        if len(description) > 4096:
+            await interaction.response.send_message(
+                "Too many IDs to show in one confirmation. Split the deletion into smaller batches.",
+                ephemeral=True,
+            )
+            return
+
+        embed = discord.Embed(
+            title="Confirm bulk vouch deletion",
+            description=description,
+            color=0xE74C3C,
+        )
+        view = DeleteVouchConfirmation(interaction.user.id)
+        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        view.message = await interaction.original_response()
+        await view.wait()
+
+        if not view.confirmed:
+            return
+
+        try:
 
             client = self.bot
             ok, response = await asyncio.to_thread(
@@ -35,52 +71,60 @@ class bulkDeleteVouches(commands.Cog):
                 raise response
 
             if not response.data:
-                await interaction.followup.send(f"Couldn't delete vouches with ID of {idsList}", ephemeral=True)
+                await interaction.followup.send(
+                    f"No vouches matched these IDs: {ids_display}",
+                    ephemeral=True,
+                )
                 return
 
             message_manager = self.bot.get_cog("ManageMessages")
-
             if message_manager is None:
                 raise RuntimeError("ManageMessages cog is not loaded")
 
             staff = interaction.user
+            dm_failures = 0
+            message_failures = 0
 
             for vouch in response.data:
                 message_id  = vouch.get("messageID")
                 voucheeID   = vouch.get("vouchee")
                 voucherID   = vouch.get("voucher")
 
-                sent_vouchee, sent_voucher = await asyncio.gather(
-                            dm_user(
-                                interaction, voucheeID,
-                                f"A vouch you received from <@{voucherID}> has been deleted by {staff}. \n -# This was a part of a vouch bulk deletion, no delete reason specified",
-                            ),
-                            dm_user(
-                                interaction, voucherID,
-                                f"Your vouch for <@{voucheeID}> has been deleted by {staff}. \n -# This was a part of a vouch bulk deletion, no delete reason specified",
-                            ),
-                        )
-                
+                dm_results = await asyncio.gather(
+                    dm_user(
+                        interaction, voucheeID,
+                        f"A vouch you received from <@{voucherID}> has been deleted by {staff}. "
+                        "-# This was part of a bulk vouch deletion; no reason was specified.",
+                    ),
+                    dm_user(
+                        interaction, voucherID,
+                        f"Your vouch for <@{voucheeID}> has been deleted by {staff}. "
+                        "-# This was part of a bulk vouch deletion; no reason was specified.",
+                    ),
+                )
+                dm_failures += sum(not sent for sent in dm_results)
+
                 if message_id:
-                    deleted, result = await message_manager.deleteMessageById(
+                    deleted, _ = await message_manager.deleteMessageById(
                         VOUCH_CHANNEL,
                         int(message_id),
                     )
 
                     if not deleted:
-                        print(f"Failed to delete Discord message {message_id}: {result}")
+                        message_failures += 1
 
-            if not (sent_vouchee and sent_voucher):
-                msg += "\n(Couldn't DM one or both users.)"
-                
             embed = discord.Embed(
-                title=f"Vouches Deleted Succesfully",
-                description=f"Goodnight pookie admin <3 \n {msg}",
+                title="Vouches Deleted Successfully",
+                description=f"Deleted {len(response.data)} vouch(es).",
                 color=0x2ECC71,
                 timestamp=datetime.datetime.now()
             )
+            if dm_failures:
+                embed.description += f"\nCouldn't send {dm_failures} DM(s)."
+            if message_failures:
+                embed.description += f"\nCouldn't delete {message_failures} Discord message(s)."
             embed.set_footer(text='\u200b',icon_url=interaction.user.display_avatar.url)
-            await interaction.followup.send(embed=embed)
+            await interaction.followup.send(embed=embed, ephemeral=True)
 
         except Exception as e:
             embed = discord.Embed(
