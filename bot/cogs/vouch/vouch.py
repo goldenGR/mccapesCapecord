@@ -65,6 +65,22 @@ class Vouch(commands.Cog):
             await ctx.author.send(embed=embed)
 
             return
+
+        msg = ""
+        if len(args) > 1:
+            for i in range(2, len(args)):
+                msg = " ".join(args[2:])
+
+        if len(msg) < 8:
+            await ctx.add_reaction("❌")
+            embed = discord.Embed(
+                title="Vouch Denied",
+                description=f"Please submit a vouch with a reason longer than 8 characte \n Vouch reason: {msg}: {len(msg)} characters",
+                color=0xE74C3C
+            )
+            await ctx.author.send(embed=embed)
+            return
+        
         if is_user_mention(args[1]):
             mentionId = int(args[1].replace("<","").replace("@","").replace("!","").replace(">",""))
         else: 
@@ -91,11 +107,6 @@ class Vouch(commands.Cog):
                 )
                 await ctx.author.send(embed=embed)
                 return
-
-        msg = ""
-        if len(args) > 1:
-            for i in range(2, len(args)):
-                msg = " ".join(args[2:])
 
         submitedVouch = vouch.submitVouch(
             senderId,
