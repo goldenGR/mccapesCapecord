@@ -101,7 +101,8 @@ class Vouch(commands.Cog):
             mentionId,
             msg,
             client.supabase,
-            vU
+            vU,
+            messageID=ctx.id
         )
 
         if not submitedVouch[0] or submitedVouch[1] == []:
@@ -152,7 +153,7 @@ class Vouch(commands.Cog):
         )
         vouchChanellEmbed.add_field(
             name="Vouch Details",
-            value=f"**Vouched User:** <@{mentionId}> (`{mentionId}`)\n**Vouched By:** <@{senderId}> (`{senderId}`)\n**Reason:** {msg}\n**Created At:** {created_at.strftime('%Y-%m-%d %H:%M:%S')}",
+            value=f"**Vouched User:** <@{mentionId}> (`{mentionId}`)\n**Vouched By:** <@{senderId}> (`{senderId}`)\n**Reason:** {msg}\n**Created At:** {created_at.strftime('%Y-%m-%d %H:%M:%S')}\n**Message ID:** ``{ctx.id}`` https://discord.com/channels/{ctx.guild.id}/{ctx.channel.id}/{ctx.id}",
             inline=False
         )
         vouchChanellEmbed.set_footer(text=f'Vouch ID: {submitedVouch[1].data[0]['id']}',icon_url=ctx.author.display_avatar.url)

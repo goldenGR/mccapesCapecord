@@ -1,7 +1,9 @@
+import asyncio
 import discord
 from discord.ext import commands
 from discord import app_commands
 from api.deleteVouch import deleteVouchById
+from config import VOUCH_CHANNEL
 import datetime
 # from cogs.groups import admin_group
 
@@ -21,11 +23,31 @@ class deleteVouch(commands.Cog):
         try:
 
             client = self.bot
-            result = deleteVouchById(id, client.supabase,)
+            ok, response = await asyncio.to_thread(
+                deleteVouchById,
+                id,
+                client.supabase,
+            )
 
-            if result[1].data == []:
+            if not ok:
+                raise response
+
+            if not response.data:
                 await interaction.followup.send(f"Couldn't delete vouch with ID of {id}", ephemeral=True)
                 return
+
+            message_id = response.data[0].get("messageID")
+            if message_id:
+                message_manager = self.bot.get_cog("ManageMessages")
+                if message_manager is None:
+                    raise RuntimeError("ManageMessages cog is not loaded")
+
+                deleted, result = await message_manager.deleteMessageById(
+                    VOUCH_CHANNEL,
+                    int(message_id),
+                )
+                if not deleted:
+                    raise result
             
             embed = discord.Embed(
                 title=f"Vouch Deleted Succesfully",

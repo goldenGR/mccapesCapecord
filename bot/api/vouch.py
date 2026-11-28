@@ -1,6 +1,6 @@
 import time
 
-def submitVouch(voucher, vouchee, message, supabase, is_unvouch=False, verified=False):
+def submitVouch(voucher, vouchee, message, supabase, is_unvouch=False, verified=False, messageID=None):
     try:
         response = (
             supabase.schema("mccapes").table("vouches")
@@ -9,7 +9,8 @@ def submitVouch(voucher, vouchee, message, supabase, is_unvouch=False, verified=
                 "voucher": voucher,
                 "message": message,
                 "is_unvouch": is_unvouch,
-                "verified": verified
+                "verified": verified,
+                "messageID": messageID
             })
             .execute()
         )
@@ -17,9 +18,8 @@ def submitVouch(voucher, vouchee, message, supabase, is_unvouch=False, verified=
         print("SUCCESS:", response)
 
         whoVouchedWhoWhen[(voucher, vouchee)] = time.time()
-        print("hey?")
         print(whoVouchedWhoWhen)
-        return (True, response)
+        return (True, response.data)
 
     except Exception as e:
         # print("ERROR inserting vouch:", e)

@@ -9,11 +9,11 @@ import discord
 from api.approveVouch import approveVouchById
 from api.deleteVouch import deleteVouchById
 from api.getVouch import getVoucheByID
+from config import VOUCH_CHANNEL
 
 log = logging.getLogger(__name__)
 
 async def dm_user(interaction: discord.Interaction, user_id: int, text: str) -> bool:
-    """Try to DM a user. Returns True on success, False if it couldn't be sent."""
     try:
         user = interaction.guild.get_member(user_id) if interaction.guild else None
         user = user or await interaction.client.fetch_user(user_id)
@@ -62,8 +62,21 @@ class DeleteVouchModal(discord.ui.Modal, title="Delete Vouch"):
         vouch = result.data[0]
         vouchee_id = int(vouch["vouchee"])
         voucher_id = int(vouch["voucher"])
+        message_id = int(vouch["messageID"]) if vouch["messageID"] else None
         staff = interaction.user.mention
         reason = self.reason.value
+
+        if message_id:
+            message_manager = interaction.client.get_cog("ManageMessages")
+            if message_manager is None:
+                raise RuntimeError("ManageMessages cog is not loaded")
+
+            deleted, result = await message_manager.deleteMessageById(
+                VOUCH_CHANNEL,
+                message_id,
+            )
+            if not deleted:
+                raise result
 
         # Notify both parties; a failed DM must never block the deletion
         sent_vouchee, sent_voucher = await asyncio.gather(
@@ -77,10 +90,17 @@ class DeleteVouchModal(discord.ui.Modal, title="Delete Vouch"):
             ),
         )
 
-        await asyncio.to_thread(deleteVouchById, self.vouch_id, self.supabase)
+        deleted, result = await asyncio.to_thread(
+            deleteVouchById,
+            self.vouch_id,
+            self.supabase,
+        )
+        if not deleted:
+            raise result
 
         # Disable all buttons on the original staff message
         await self.message.edit(
+            content=f"Deleted by: {interaction.user.mention}. \n Reason: {reason}",
             view=vouchStaffButtonsView(
                 self.vouch_id, self.supabase, approve_disabled=True, delete_disabled=True
             )

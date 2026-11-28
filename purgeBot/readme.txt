@@ -1,0 +1,1 @@
+This purge bot is made by claude, dont expect smth crazy out of it

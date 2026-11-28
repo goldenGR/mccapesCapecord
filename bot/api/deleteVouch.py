@@ -8,6 +8,7 @@ def deleteVouchById(ID, supabase):
         )
 
         print("SUCCESS:", response)
+
         return (True, response)
 
     except Exception as e:
