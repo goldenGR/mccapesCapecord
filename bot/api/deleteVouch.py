@@ -19,7 +19,7 @@ def deleteVouchsByIds(IDs, supabase):
         response = (
             supabase.schema("mccapes").table("vouches")
             .delete()
-            ._in("id", IDs)
+            .in_("id", IDs)
             .execute()
         )
 
