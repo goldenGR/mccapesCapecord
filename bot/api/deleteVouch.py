@@ -13,6 +13,22 @@ def deleteVouchById(ID, supabase):
 
     except Exception as e:
         return (False, e)
+
+def deleteVouchsByIds(IDs, supabase):
+    try:
+        response = (
+            supabase.schema("mccapes").table("vouches")
+            .delete()
+            ._in("id", IDs)
+            .execute()
+        )
+
+        print("SUCCESS:", response)
+
+        return (True, response)
+
+    except Exception as e:
+        return (False, e)
     
 
 # DELETED ALL USERS VOUCH, KINDA DANGEROUS

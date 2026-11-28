@@ -142,6 +142,7 @@ class ApproveVouchButton(
         await asyncio.to_thread(approveVouchById, self.vouch_id, self.supabase)
 
         await interaction.edit_original_response(
+            content=f"Approved by: {interaction.user.mention}.",
             view=vouchStaffButtonsView(self.vouch_id, self.supabase, approve_disabled=True)
         )
         await interaction.followup.send(
