@@ -3,6 +3,7 @@ import discord
 from discord.ext import commands
 from discord import app_commands
 from api.deleteVouch import deleteVouchById
+from api.mitelanius import dm_user
 from config import VOUCH_CHANNEL
 import datetime
 # from cogs.groups import admin_group
@@ -18,7 +19,7 @@ class deleteVouch(commands.Cog):
     )
 
     @app_commands.checks.has_permissions(ban_members=True)
-    async def deleteVouch(self, interaction: discord.Interaction, id: int):
+    async def deleteVouch(self, interaction: discord.Interaction, id: int, reason: str = ""):
         await interaction.response.defer()
         try:
 
@@ -36,7 +37,13 @@ class deleteVouch(commands.Cog):
                 await interaction.followup.send(f"Couldn't delete vouch with ID of {id}", ephemeral=True)
                 return
 
-            message_id = response.data[0].get("messageID")
+            vouchData = response.data[0]
+
+            message_id  = vouchData.get("messageID")
+            voucheeID   = vouchData.get("vouchee")
+            voucherID   = vouchData.get("voucher")
+            staff       = interaction.user
+
             if message_id:
                 message_manager = self.bot.get_cog("ManageMessages")
                 if message_manager is None:
@@ -48,10 +55,26 @@ class deleteVouch(commands.Cog):
                 )
                 if not deleted:
                     raise result
+
+            if reason == "": reason = "-# No delete reason specified"
+
+            sent_vouchee, sent_voucher = await asyncio.gather(
+                dm_user(
+                    interaction, voucheeID,
+                    f"A vouch you received from <@{voucherID}> has been deleted by {staff}. \n Reason: {reason}",
+                ),
+                dm_user(
+                    interaction, voucherID,
+                    f"Your vouch for <@{voucheeID}> has been deleted by {staff}. \n -# Reason: {reason}",
+                ),
+            )
+
+            if not (sent_vouchee and sent_voucher):
+                msg += "\n(Couldn't DM one or both users.)"
             
             embed = discord.Embed(
                 title=f"Vouch Deleted Succesfully",
-                description=f"Goodnight pookie admin <3",
+                description=f"Goodnight pookie admin <3 \n + {msg}",
                 color=0x2ECC71,
                 timestamp=datetime.datetime.now()
             )

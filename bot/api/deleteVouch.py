@@ -14,7 +14,7 @@ def deleteVouchById(ID, supabase):
     except Exception as e:
         return (False, e)
 
-def deleteVouchsByIds(IDs, supabase):
+def deleteVouchesByIds(IDs, supabase):
     try:
         response = (
             supabase.schema("mccapes").table("vouches")

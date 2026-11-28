@@ -2,7 +2,8 @@ import asyncio
 import discord
 from discord.ext import commands
 from discord import app_commands
-from api.deleteVouch import deleteVouchsByIds
+from api.deleteVouch import deleteVouchesByIds
+from api.mitelanius import dm_user
 from config import VOUCH_CHANNEL
 import datetime
 # from cogs.groups import admin_group
@@ -14,7 +15,7 @@ class bulkDeleteVouches(commands.Cog):
     
     @app_commands.command(
         name="bulk-delete-vouch",
-        description="Delete a list of vouches by id",
+        description="Delete a list of vouches by id (id,id,..)",
     )
 
     @app_commands.checks.has_permissions(ban_members=True)
@@ -25,7 +26,7 @@ class bulkDeleteVouches(commands.Cog):
 
             client = self.bot
             ok, response = await asyncio.to_thread(
-                deleteVouchsByIds,
+                deleteVouchesByIds,
                 idsList,
                 client.supabase,
             )
@@ -42,9 +43,24 @@ class bulkDeleteVouches(commands.Cog):
             if message_manager is None:
                 raise RuntimeError("ManageMessages cog is not loaded")
 
-            for vouch in response.data:
-                message_id = vouch.get("messageID")
+            staff = interaction.user
 
+            for vouch in response.data:
+                message_id  = vouch.get("messageID")
+                voucheeID   = vouch.get("vouchee")
+                voucherID   = vouch.get("voucher")
+
+                sent_vouchee, sent_voucher = await asyncio.gather(
+                            dm_user(
+                                interaction, voucheeID,
+                                f"A vouch you received from <@{voucherID}> has been deleted by {staff}. \n -# This was a part of a vouch bulk deletion, no delete reason specified",
+                            ),
+                            dm_user(
+                                interaction, voucherID,
+                                f"Your vouch for <@{voucheeID}> has been deleted by {staff}. \n -# This was a part of a vouch bulk deletion, no delete reason specified",
+                            ),
+                        )
+                
                 if message_id:
                     deleted, result = await message_manager.deleteMessageById(
                         VOUCH_CHANNEL,
@@ -53,10 +69,13 @@ class bulkDeleteVouches(commands.Cog):
 
                     if not deleted:
                         print(f"Failed to delete Discord message {message_id}: {result}")
-            
+
+            if not (sent_vouchee and sent_voucher):
+                msg += "\n(Couldn't DM one or both users.)"
+                
             embed = discord.Embed(
-                title=f"Vouch Deleted Succesfully",
-                description=f"Goodnight pookie admin <3",
+                title=f"Vouches Deleted Succesfully",
+                description=f"Goodnight pookie admin <3 \n {msg}",
                 color=0x2ECC71,
                 timestamp=datetime.datetime.now()
             )

@@ -9,19 +9,10 @@ import discord
 from api.approveVouch import approveVouchById
 from api.deleteVouch import deleteVouchById
 from api.getVouch import getVoucheByID
+from api.mitelanius import dm_user
 from config import VOUCH_CHANNEL
 
 log = logging.getLogger(__name__)
-
-async def dm_user(interaction: discord.Interaction, user_id: int, text: str) -> bool:
-    try:
-        user = interaction.guild.get_member(user_id) if interaction.guild else None
-        user = user or await interaction.client.fetch_user(user_id)
-        await user.send(text)
-        return True
-    except (discord.Forbidden, discord.NotFound, discord.HTTPException):
-        return False
-
 
 def vouchStaffButtonsView(
     vouch_id: int,
@@ -146,7 +137,7 @@ class ApproveVouchButton(
             view=vouchStaffButtonsView(self.vouch_id, self.supabase, approve_disabled=True)
         )
         await interaction.followup.send(
-            "Voucher has been approved. Gn pookie admin <3", ephemeral=True
+            "Vouch has been approved. Gn pookie admin <3", ephemeral=True
         )
 
 

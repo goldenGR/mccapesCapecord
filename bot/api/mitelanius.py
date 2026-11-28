@@ -1,4 +1,5 @@
 import re
+import discord
 
 def is_user_mention(text: str):
     return re.fullmatch(r"<@!?\d+>", text) is not None
@@ -15,3 +16,12 @@ def is_user_id(id_str: str) -> bool:
 async def sendDm(client, userId, msg="", embed=""):
     user = await client.fetch_user(userId)
     await user.send(msg, embed=embed)
+
+async def dm_user(interaction: discord.Interaction, user_id: int, text: str) -> bool:
+    try:
+        user = interaction.guild.get_member(user_id) if interaction.guild else None
+        user = user or await interaction.client.fetch_user(user_id)
+        await user.send(text)
+        return True
+    except (discord.Forbidden, discord.NotFound, discord.HTTPException):
+        return False
